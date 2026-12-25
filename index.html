@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+  <meta name="theme-color" content="#111022">
+  <title>暮钟花庭 · 十六夜咲夜</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'%3E%3Ccircle cx='24' cy='24' r='21' fill='%23171a2a' stroke='%23d4e3ff' stroke-width='4'/%3E%3Cpath d='M24 8v16l10 7' fill='none' stroke='%23ffa7c1' stroke-width='4'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="src/style.css">
+</head>
+<body>
+<svg width="0" height="0" aria-hidden="true" class="symbols" xmlns="http://www.w3.org/2000/svg">
+  <symbol id="sound-on" viewBox="0 0 24 24"><path d="M3 9h4l5-5v16l-5-5H3zM16 8q4 4 0 8m3-11q7 7 0 14"/></symbol>
+  <symbol id="sound-off" viewBox="0 0 24 24"><path d="M3 9h4l5-5v16l-5-5H3zM16 9l6 6m0-6-6 6"/></symbol>
+  <symbol id="full" viewBox="0 0 24 24"><path d="M9 4H4v5m11-5h5v5m0 6v5h-5m-6 0H4v-5"/></symbol>
+  <symbol id="pause" viewBox="0 0 24 24"><path d="M8 5v14m8-14v14" stroke-width="4"/></symbol>
+  <symbol id="book" viewBox="0 0 24 24"><path d="M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14M6 9l2 .4M6 13l2 .4m8-4 2-.4m-2 4.4 2-.4"/></symbol>
+  <symbol id="close" viewBox="0 0 24 24"><path d="M5 5l14 14M5 19 19 5"/></symbol>
+  <symbol id="use" viewBox="0 0 24 24"><path d="M12 4V1M17 13h4v6h-2v2h-2v2H9v-2H7v-2H5v-4h4V8h2V6h3v7h3ZM5 5l2 2m10 0 2-2" stroke-linejoin="miter" stroke-linecap="butt"/></symbol>
+  <symbol id="undo" viewBox="0 0 24 24"><path d="M10 4 3 10l7 6M3 10h11a7 7 0 0 1 7 7v2"/></symbol>
+  <symbol id="needle" viewBox="0 0 108 36"><path fill="currentColor" d="M0 17h5v-2h5v2h17v-6h3v3h6v-1h34v1h11v1h10v1h7v1h8v2h-8v1h-7v1H81v1H70v1H36v-1h-6v3h-3v-6H10v2H5v-2H0z"/><path fill="#7984a7" d="M36 19h53v1H70v1H36z"/></symbol>
+</svg>
+<main id="app" class="loading">
+  <div id="backdrop" aria-hidden="true"></div>
+  <div id="frame">
+    <canvas id="scene" width="1536" height="1024" aria-label="暮钟花庭，十六夜咲夜的俯视角冒险。WASD 移动，鼠标左键飞刀，右键滑铲，E 互动，空格停时。"></canvas>
+    <div id="hud" hidden>
+      <div id="vitals">
+        <div class="face"><canvas id="portrait" width="72" height="72" aria-label="十六夜咲夜"></canvas><b id="level">Lv.1</b></div>
+        <div class="gauges">
+          <canvas data-icon="heart" width="66" height="62"></canvas>
+          <div id="health" aria-label="体力"></div>
+          <span class="mp">MP</span>
+          <div id="mana" role="meter" aria-label="灵力" aria-valuemin="0" aria-valuemax="100"><i></i><b></b></div>
+          <canvas data-icon="watch" width="60" height="68"></canvas>
+          <div id="energy"><i></i><b></b></div>
+        </div>
+        <div class="gems">
+          <canvas data-icon="sand" width="54" height="66"></canvas>
+          <canvas data-icon="seal" width="54" height="66" hidden></canvas>
+          <span id="sand">0 / 4</span>
+        </div>
+      </div>
+      <div id="objective" class="ink">
+        <div><span id="chapter"></span><b id="place"></b></div>
+        <span id="goal"></span>
+      </div>
+      <div id="actions" aria-label="动作">
+        <button data-action="undo" aria-label="撤回推柜"><svg><use href="#undo"/></svg><span>撤回</span><kbd>Z</kbd></button>
+        <button data-action="use" aria-label="互动"><svg><use href="#use"/></svg><span>互动</span><kbd>E</kbd></button>
+        <button data-action="shot" aria-label="飞刀，按住连射，拖动瞄准" title="左键朝光标投出三把飞刀。停时按住可连续投出单刀，不耗 MP"><canvas width="88" height="62" data-icon="knife"></canvas><span>飞刀</span><kbd>左键</kbd></button>
+        <button data-action="slide" aria-label="滑铲回避，消耗 24 MP" title="右键朝光标滑铲，消耗 24 MP">
+          <svg viewBox="0 0 32 24" aria-hidden="true">
+            <path d="M2 6h4M0 11h6M4 20h9M15 20h9" stroke="#a896fb" stroke-width="1.5"/>
+            <path fill="currentColor" stroke="none" d="M8 2h6v2h1v3h-1v1H9V7H8zm2 7h4l4 4 4-4h3l4 4-2 2-3-3-4 4h9l1-2h2v5H15l-4-6-3 4H4v-2h2z"/>
+          </svg>
+          <span>滑铲</span><kbd>右键</kbd><b id="slideCost">24</b>
+        </button>
+        <button data-action="time" aria-label="停时或恢复"><canvas width="62" height="74" data-icon="watch"></canvas><span>停时</span><kbd>空格</kbd></button>
+      </div>
+      <div id="stick" aria-label="移动"><i></i></div>
+      <div id="toast" role="status"></div>
+      <div id="context" hidden></div>
+      <div id="boss" hidden><div>风雷鬼</div><div><i></i></div></div>
+    </div>
+  </div>
+  <div id="aimPad" aria-hidden="true" hidden><i></i></div>
+  <div id="toolbar" hidden>
+    <button id="sound" class="round" aria-label="静音" title="静音 (M)"><svg><use href="#sound-on"/></svg></button>
+    <button id="fullscreen" class="round" aria-label="切换全屏" title="全屏 (F)"><svg><use href="#full"/></svg></button>
+    <button id="hint" class="round" aria-label="操作与提示" title="操作与提示 (H)" hidden><svg><use href="#book"/></svg></button>
+    <button id="pauseGame" class="round" aria-label="暂停" title="暂停 (Esc)" hidden><svg><use href="#pause"/></svg></button>
+  </div>
+  <section id="title" class="title-menu" hidden>
+    <div class="crest" aria-hidden="true">
+      <svg><use href="#needle"/></svg>
+      <div class="dial"><i></i><b></b></div>
+      <svg><use href="#needle"/></svg>
+    </div>
+    <h1>暮钟花庭</h1>
+    <div class="flourish"><i></i><span>十六夜咲夜</span><i></i></div>
+    <nav class="choices" aria-label="主菜单">
+      <button class="primary" id="start">开始冒险</button>
+      <button id="trial" class="bare"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5h8v3h3v8h-3v3H8v-3H5V8h3zM8 3h8M8 21h8M12 9v6m-3-3h6"/></svg>百鬼夜行</button>
+      <button class="bare" id="fresh" hidden>重新开始</button>
+      <button class="bare" id="guide"><svg><use href="#book"/></svg>操作说明</button>
+    </nav>
+  </section>
+  <section id="ending" class="title-menu" hidden>
+    <div class="crest"><svg><use href="#needle"/></svg><canvas width="80" height="74" data-icon="sand"></canvas><svg><use href="#needle"/></svg></div>
+    <h1 id="outcome">晨钟初响</h1>
+    <div class="flourish"><i></i><b></b><i></i></div>
+    <p id="epilogue"></p>
+    <p id="stats"></p>
+    <button class="primary" id="endTitle">回到标题</button>
+    <button class="bare" id="again">再玩一次</button>
+  </section>
+  <div id="veil" hidden>
+    <section id="panel" role="dialog" aria-modal="true" aria-labelledby="panelTitle">
+      <button id="dismiss" class="round" aria-label="关闭"><svg><use href="#close"/></svg></button>
+      <h2 id="panelTitle"></h2>
+      <div class="flourish"><i></i><b></b><i></i></div>
+      <div id="panelBody"></div>
+      <div id="panelActions" class="choices"></div>
+    </section>
+  </div>
+  <div id="loading" role="status">
+    <div class="dial"><i></i><b></b></div>
+    <p id="loadText">正在为怀表上弦…</p>
+    <button id="reload" class="primary" hidden>重新加载</button>
+  </div>
+  <noscript>请使用支持 JavaScript 的浏览器打开《暮钟花庭》。</noscript>
+</main>
+<script src="src/world.js"></script>
+<script src="src/combat.js"></script>
+<script src="src/game.js"></script>
+<script src="src/ui.js"></script>
+<script src="src/input.js"></script>
+<script src="src/pixels.js"></script>
+<script src="src/view.js"></script>
+<script src="src/music.js"></script>
+<script src="src/app.js"></script>
+</body>
+</html>

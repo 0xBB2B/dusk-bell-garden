@@ -1,0 +1,61 @@
+name: GitHub Pages
+
+on:
+  push:
+    branches: [main, bb-spec/2026-12-25.pages]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            src
+            assets
+            tools
+            tests
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 26
+          package-manager-cache: false
+      - name: 重建离线版并运行游戏测试
+        run: |
+          node tools/build.mjs
+          node --test tests/*.test.cjs
+          git diff --quiet -- 暮钟花庭.html || { echo '请同步提交重建后的离线版'; exit 1; }
+      - name: 整理网页运行文件
+        run: |
+          mkdir -p _site/src _site/assets
+          cp index.html _site/
+          cp src/*.js src/style.css _site/src/
+          cp assets/*.png _site/assets/
+      - uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
+        with:
+          path: _site
+
+  deploy:
+    # 首次发布使用工作分支的创建事件，后续发布只接受 main。
+    if: github.ref == 'refs/heads/main' || (github.event_name == 'push' && github.event.created && github.ref == 'refs/heads/bb-spec/2026-12-25.pages')
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    permissions:
+      pages: write
+      id-token: write
+    concurrency:
+      group: github-pages
+      cancel-in-progress: false
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: 发布游戏
+        id: deployment
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
